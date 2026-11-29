@@ -364,6 +364,84 @@ function App() {
             </div>
           </div>
         </section>
+
+        {/* Additional SEO Content */}
+        <section className="seo-content-section" id="online-tools-guide">
+          <div className="section-heading">
+            <span className="eyebrow">EXPLORE TOOLNOVA</span>
+            <h2>Free Online Tools for Everyday Digital Tasks</h2>
+            <p>
+              Find practical online tools for working with images,
+              PDF documents, text, developer tasks and everyday calculations.
+            </p>
+          </div>
+
+          <div className="seo-content">
+            <article>
+              <h3>Online Image Tools</h3>
+              <p>
+                Prepare images for websites, documents and everyday projects
+                with ToolNova image utilities. Compress image files, resize
+                pictures, convert image formats, crop images and convert
+                images into Base64 text. These tools help simplify common
+                image editing tasks without requiring complex software.
+              </p>
+            </article>
+
+            <article>
+              <h3>PDF Tools for Documents</h3>
+              <p>
+                Manage common PDF tasks with online document utilities.
+                Merge multiple PDF files into one document, split PDF pages,
+                compress PDF files, convert PDF pages into images and create
+                PDF documents from images. ToolNova brings these document
+                tasks together in one convenient place.
+              </p>
+            </article>
+
+            <article>
+              <h3>Text Tools for Writing and Editing</h3>
+              <p>
+                Work with text using simple online utilities. Count words
+                and characters, convert uppercase and lowercase text,
+                repeat text, reverse text and generate Lorem Ipsum
+                placeholder content. These tools can help with writing,
+                editing and preparing digital content.
+              </p>
+            </article>
+
+            <article>
+              <h3>Developer Tools for Common Tasks</h3>
+              <p>
+                Use practical utilities for everyday development work.
+                Format JSON data, encode and decode Base64 text, encode
+                URLs and generate UUID identifiers. These tools are useful
+                when preparing, checking or converting common data formats.
+              </p>
+            </article>
+
+            <article>
+              <h3>Everyday Utility Tools</h3>
+              <p>
+                Complete common digital tasks with handy utility tools.
+                Generate QR codes, create random passwords, calculate age,
+                work out percentages and convert measurement units.
+                ToolNova makes these frequently used utilities easy to find.
+              </p>
+            </article>
+
+            <article>
+              <h3>A Simple and Convenient Online Workspace</h3>
+              <p>
+                ToolNova brings a collection of useful digital utilities
+                together in one website. Browse tools by category or use
+                the search feature to find a particular tool. The goal is
+                to provide a straightforward experience for everyday
+                digital tasks across supported devices.
+              </p>
+            </article>
+          </div>
+        </section>
       </main>
 
       <footer className="footer">
