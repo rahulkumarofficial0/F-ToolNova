@@ -25,6 +25,7 @@ import PDFSplitter from './tools/PDFSplitter'
 import PDFCompressor from './tools/PDFCompressor'
 import PDFToImage from './tools/PDFToImage'
 import ImageToPDF from './tools/ImageToPDF'
+import About from './About'
 import './App.css'
 
 const categories = [
@@ -67,10 +68,57 @@ const tools = [
   { name: 'Unit Converter', icon: '📏', category: 'Utility Tools', desc: 'Convert common measurement units.' },
 ]
 
+const toolComponents = {
+  'Word Counter': WordCounter,
+  'Case Converter': CaseConverter,
+  'Text Repeater': TextRepeater,
+  'Text Reverser': TextReverser,
+  'Lorem Ipsum Generator': LoremIpsumGenerator,
+  'JSON Formatter': JSONFormatter,
+  'Base64 Encoder': Base64Encoder,
+  'Base64 Decoder': Base64Decoder,
+  'URL Encoder': URLEncoder,
+  'UUID Generator': UUIDGenerator,
+  'QR Code Generator': QRCodeGenerator,
+  'Password Generator': PasswordGenerator,
+  'Age Calculator': AgeCalculator,
+  'Percentage Calculator': PercentageCalculator,
+  'Unit Converter': UnitConverter,
+  'Image Compressor': ImageCompressor,
+  'Image Resizer': ImageResizer,
+  'Image Converter': ImageConverter,
+  'Image Cropper': ImageCropper,
+  'Image to Base64': ImageToBase64,
+  'PDF Merger': PDFMerger,
+  'PDF Splitter': PDFSplitter,
+  'PDF Compressor': PDFCompressor,
+  'PDF to Image': PDFToImage,
+  'Image to PDF': ImageToPDF,
+}
+
 function App() {
   const [search, setSearch] = useState('')
   const [activeCategory, setActiveCategory] = useState('All Tools')
   const [activeTool, setActiveTool] = useState(null)
+  const [activePage, setActivePage] = useState('home')
+
+  const goToPage = (page) => {
+    setActiveTool(null)
+    setActivePage(page)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const goToSection = (sectionId) => {
+    setActiveTool(null)
+    setActivePage('home')
+
+    setTimeout(() => {
+      document.getElementById(sectionId)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      })
+    }, 100)
+  }
 
   const filteredTools = tools.filter(tool => {
     const query = search.trim().toLowerCase()
@@ -103,70 +151,15 @@ function App() {
   }
 
   const openTool = (tool) => {
-    const workingTools = [
-      'Word Counter',
-      'Case Converter',
-      'Text Repeater',
-      'Text Reverser',
-      'Lorem Ipsum Generator',
-      'JSON Formatter',
-      'Base64 Encoder',
-      'Base64 Decoder',
-      'URL Encoder',
-      'UUID Generator',
-      'QR Code Generator',
-      'Password Generator',
-      'Age Calculator',
-      'Percentage Calculator',
-      'Unit Converter',
-      'Image Compressor',
-      'Image Resizer',
-      'Image Converter',
-      'Image Cropper',
-      'Image to Base64',
-      'PDF Merger',
-      'PDF Splitter',
-      'PDF Compressor',
-      'PDF to Image',
-      'Image to PDF',
-    ]
-
-    if (workingTools.includes(tool.name)) {
+    if (toolComponents[tool.name]) {
       setActiveTool(tool.name)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
     } else {
       alert(`${tool.name} is coming soon!`)
     }
   }
 
   if (activeTool) {
-    const toolComponents = {
-      'Word Counter': WordCounter,
-      'Case Converter': CaseConverter,
-      'Text Repeater': TextRepeater,
-      'Text Reverser': TextReverser,
-      'Lorem Ipsum Generator': LoremIpsumGenerator,
-      'JSON Formatter': JSONFormatter,
-      'Base64 Encoder': Base64Encoder,
-      'Base64 Decoder': Base64Decoder,
-      'URL Encoder': URLEncoder,
-      'UUID Generator': UUIDGenerator,
-      'QR Code Generator': QRCodeGenerator,
-      'Password Generator': PasswordGenerator,
-      'Age Calculator': AgeCalculator,
-      'Percentage Calculator': PercentageCalculator,
-      'Unit Converter': UnitConverter,
-      'Image Compressor': ImageCompressor,
-      'Image Resizer': ImageResizer,
-      'Image Converter': ImageConverter,
-      'Image Cropper': ImageCropper,
-      'Image to Base64': ImageToBase64,
-      'PDF Merger': PDFMerger,
-      'PDF Splitter': PDFSplitter,
-      'PDF Compressor': PDFCompressor,
-      'PDF to Image': PDFToImage,
-      'Image to PDF': ImageToPDF,
-    }
-
     const ActiveToolComponent = toolComponents[activeTool]
 
     if (ActiveToolComponent) {
@@ -198,260 +191,331 @@ function App() {
   return (
     <div className="app">
       <header className="navbar">
-        <a href="#home" className="brand">
+        <button
+          onClick={() => goToPage('home')}
+          className="brand"
+          style={{ border: 'none', background: 'none', cursor: 'pointer' }}
+        >
           <span className="brand-icon">T</span>
           Tool<span>Nova</span>
-        </a>
+        </button>
 
         <nav className="nav-links">
-          <a href="#home">Home</a>
-          <a href="#categories">Categories</a>
-          <a href="#tools">Explore Tools</a>
-          <a href="#about">About</a>
+          <a href="#home" onClick={(event) => {
+            event.preventDefault()
+            goToPage('home')
+          }}>
+            Home
+          </a>
+
+          <a href="#categories" onClick={(event) => {
+            event.preventDefault()
+            goToSection('categories')
+          }}>
+            Categories
+          </a>
+
+          <a href="#tools" onClick={(event) => {
+            event.preventDefault()
+            goToSection('tools')
+          }}>
+            Explore Tools
+          </a>
+
+          <a href="#about" onClick={(event) => {
+            event.preventDefault()
+            goToPage('about')
+          }}>
+            About
+          </a>
         </nav>
 
-        <a href="#tools" className="nav-button">Explore Tools ↗</a>
+        <a
+          href="#tools"
+          className="nav-button"
+          onClick={(event) => {
+            event.preventDefault()
+            goToSection('tools')
+          }}
+        >
+          Explore Tools ↗
+        </a>
       </header>
 
-      <main>
-        <section className="hero-section" id="home">
-          <div className="hero-content">
-            <div className="hero-badge">✨ YOUR SMART DIGITAL TOOLKIT</div>
-            <h1>
-              Everything You Need.
-              <br />
-              <span>One Powerful Platform.</span>
-            </h1>
-            <p>
-              Discover powerful, simple and smart online tools
-              designed to make your everyday digital work faster
-              and easier.
-            </p>
-            <div className="hero-actions">
-              <a href="#tools" className="primary-button">Explore All Tools →</a>
-              <a href="#categories" className="secondary-button">Browse Categories</a>
-            </div>
-            <div className="hero-stats">
-              <div><strong>25+</strong><span>Useful Tools</span></div>
-              <div><strong>5</strong><span>Categories</span></div>
-              <div><strong>100%</strong><span>Easy Access</span></div>
-            </div>
-          </div>
+      {activePage === 'about' ? (
+        <main>
+          <About />
+        </main>
+      ) : (
+        <>
+          <main>
+            <section className="hero-section" id="home">
+              <div className="hero-content">
+                <div className="hero-badge">✨ YOUR SMART DIGITAL TOOLKIT</div>
+                <h1>
+                  Everything You Need.
+                  <br />
+                  <span>One Powerful Platform.</span>
+                </h1>
+                <p>
+                  Discover powerful, simple and smart online tools
+                  designed to make your everyday digital work faster
+                  and easier.
+                </p>
+                <div className="hero-actions">
+                  <a
+                    href="#tools"
+                    className="primary-button"
+                    onClick={(event) => {
+                      event.preventDefault()
+                      goToSection('tools')
+                    }}
+                  >
+                    Explore All Tools →
+                  </a>
 
-          <div className="hero-visual">
-            <div className="visual-glow"></div>
-            <div className="visual-card">
-              <div className="visual-top">
-                <span>✦ ToolNova Workspace</span>
-                <span className="online-dot">● Online</span>
+                  <a
+                    href="#categories"
+                    className="secondary-button"
+                    onClick={(event) => {
+                      event.preventDefault()
+                      goToSection('categories')
+                    }}
+                  >
+                    Browse Categories
+                  </a>
+                </div>
+
+                <div className="hero-stats">
+                  <div><strong>25+</strong><span>Useful Tools</span></div>
+                  <div><strong>5</strong><span>Categories</span></div>
+                  <div><strong>100%</strong><span>Easy Access</span></div>
+                </div>
               </div>
-              <div className="visual-main-icon">✧</div>
-              <h3>Make Digital Work Simple</h3>
-              <p>All your essential tools, together.</p>
-              <div className="visual-grid">
-                <span>🖼️ Image</span>
-                <span>📄 PDF</span>
-                <span>✍️ Text</span>
-                <span>💻 Code</span>
+
+              <div className="hero-visual">
+                <div className="visual-glow"></div>
+                <div className="visual-card">
+                  <div className="visual-top">
+                    <span>✦ ToolNova Workspace</span>
+                    <span className="online-dot">● Online</span>
+                  </div>
+                  <div className="visual-main-icon">✧</div>
+                  <h3>Make Digital Work Simple</h3>
+                  <p>All your essential tools, together.</p>
+                  <div className="visual-grid">
+                    <span>🖼️ Image</span>
+                    <span>📄 PDF</span>
+                    <span>✍️ Text</span>
+                    <span>💻 Code</span>
+                  </div>
+                </div>
+                <div className="floating-icon icon-one">⚡</div>
+                <div className="floating-icon icon-two">✦</div>
               </div>
-            </div>
-            <div className="floating-icon icon-one">⚡</div>
-            <div className="floating-icon icon-two">✦</div>
-          </div>
-        </section>
+            </section>
 
-        <section className="categories-section" id="categories">
-          <div className="section-heading">
-            <span className="eyebrow">DISCOVER BY CATEGORY</span>
-            <h2>Explore Our Categories</h2>
-            <p>Everything organized to help you find the right tool.</p>
-          </div>
+            <section className="categories-section" id="categories">
+              <div className="section-heading">
+                <span className="eyebrow">DISCOVER BY CATEGORY</span>
+                <h2>Explore Our Categories</h2>
+                <p>Everything organized to help you find the right tool.</p>
+              </div>
 
-          <div className="category-grid">
-            {categories.map(category => (
-              <button
-                className={`category-card ${activeCategory === category.name ? 'selected' : ''}`}
-                key={category.name}
-                onClick={() => {
-                  handleCategory(category.name)
-                  document.getElementById('tools')?.scrollIntoView({ behavior: 'smooth' })
-                }}
-              >
-                <span className="category-icon">{category.icon}</span>
-                <strong>{category.name}</strong>
-                <span>{category.count} Tools →</span>
-              </button>
-            ))}
-          </div>
-        </section>
+              <div className="category-grid">
+                {categories.map(category => (
+                  <button
+                    className={`category-card ${activeCategory === category.name ? 'selected' : ''}`}
+                    key={category.name}
+                    onClick={() => {
+                      handleCategory(category.name)
+                      document.getElementById('tools')?.scrollIntoView({
+                        behavior: 'smooth'
+                      })
+                    }}
+                  >
+                    <span className="category-icon">{category.icon}</span>
+                    <strong>{category.name}</strong>
+                    <span>{category.count} Tools →</span>
+                  </button>
+                ))}
+              </div>
+            </section>
 
-        <section className="tools-section" id="tools">
-          <div className="section-heading">
-            <span className="eyebrow">YOUR DIGITAL TOOLKIT</span>
-            <h2>Find the Right Tool</h2>
-            <p>Search and explore our collection of useful tools.</p>
-          </div>
+            <section className="tools-section" id="tools">
+              <div className="section-heading">
+                <span className="eyebrow">YOUR DIGITAL TOOLKIT</span>
+                <h2>Find the Right Tool</h2>
+                <p>Search and explore our collection of useful tools.</p>
+              </div>
 
-          <div className="tool-search">
-            <span>⌕</span>
-            <input
-              type="search"
-              placeholder="Search tools..."
-              value={search}
-              onChange={event => handleSearch(event.target.value)}
-            />
-          </div>
+              <div className="tool-search">
+                <span>⌕</span>
+                <input
+                  type="search"
+                  placeholder="Search tools..."
+                  value={search}
+                  onChange={event => handleSearch(event.target.value)}
+                />
+              </div>
 
-          <div className="filter-list">
-            {['All Tools', ...categories.map(category => category.name)].map(category => (
-              <button
-                key={category}
-                className={activeCategory === category ? 'filter active' : 'filter'}
-                onClick={() => handleCategory(category)}
-              >
-                {category}
-              </button>
-            ))}
-          </div>
+              <div className="filter-list">
+                {['All Tools', ...categories.map(category => category.name)].map(category => (
+                  <button
+                    key={category}
+                    className={activeCategory === category ? 'filter active' : 'filter'}
+                    onClick={() => handleCategory(category)}
+                  >
+                    {category}
+                  </button>
+                ))}
+              </div>
 
-          <div className="tool-grid">
-            {filteredTools.map(tool => (
-              <article className="tool-card" key={tool.name}>
-                <div className="tool-icon">{tool.icon}</div>
-                <span className="tool-category">{tool.category}</span>
-                <h3>{tool.name}</h3>
-                <p>{tool.desc}</p>
-                <button className="tool-link" onClick={() => openTool(tool)}>
-                  Explore Tool →
-                </button>
-              </article>
-            ))}
-          </div>
+              <div className="tool-grid">
+                {filteredTools.map(tool => (
+                  <article className="tool-card" key={tool.name}>
+                    <div className="tool-icon">{tool.icon}</div>
+                    <span className="tool-category">{tool.category}</span>
+                    <h3>{tool.name}</h3>
+                    <p>{tool.desc}</p>
+                    <button className="tool-link" onClick={() => openTool(tool)}>
+                      Explore Tool →
+                    </button>
+                  </article>
+                ))}
+              </div>
 
-          {filteredTools.length === 0 && (
-            <div className="empty-state">
-              <h3>No tools found</h3>
-              <p>Try another search or category.</p>
-              <button onClick={clearFilters}>Clear Filters</button>
-            </div>
-          )}
-        </section>
+              {filteredTools.length === 0 && (
+                <div className="empty-state">
+                  <h3>No tools found</h3>
+                  <p>Try another search or category.</p>
+                  <button onClick={clearFilters}>Clear Filters</button>
+                </div>
+              )}
+            </section>
 
-        <section className="about-section" id="about">
-          <span className="eyebrow">WHY TOOLNOVA</span>
-          <h2>A Smarter Way to Get Things Done.</h2>
-          <p>
-            ToolNova brings essential digital utilities together in
-            one convenient place, with a focus on simplicity,
-            accessibility and a better user experience.
-          </p>
-
-          <div className="about-features">
-            <div>
-              <span>⚡</span>
-              <h3>Simple & Fast</h3>
-              <p>Easy-to-use tools for everyday tasks.</p>
-            </div>
-            <div>
-              <span>✦</span>
-              <h3>Useful Tools</h3>
-              <p>A growing collection of practical utilities.</p>
-            </div>
-            <div>
-              <span>📱</span>
-              <h3>Easy Access</h3>
-              <p>A responsive experience across devices.</p>
-            </div>
-          </div>
-        </section>
-
-        {/* Additional SEO Content */}
-        <section className="seo-content-section" id="online-tools-guide">
-          <div className="section-heading">
-            <span className="eyebrow">EXPLORE TOOLNOVA</span>
-            <h2>Free Online Tools for Everyday Digital Tasks</h2>
-            <p>
-              Find practical online tools for working with images,
-              PDF documents, text, developer tasks and everyday calculations.
-            </p>
-          </div>
-
-          <div className="seo-content">
-            <article>
-              <h3>Online Image Tools</h3>
+            <section className="about-section" id="about">
+              <span className="eyebrow">WHY TOOLNOVA</span>
+              <h2>A Smarter Way to Get Things Done.</h2>
               <p>
-                Prepare images for websites, documents and everyday projects
-                with ToolNova image utilities. Compress image files, resize
-                pictures, convert image formats, crop images and convert
-                images into Base64 text. These tools help simplify common
-                image editing tasks without requiring complex software.
+                ToolNova brings essential digital utilities together in
+                one convenient place, with a focus on simplicity,
+                accessibility and a better user experience.
               </p>
-            </article>
 
-            <article>
-              <h3>PDF Tools for Documents</h3>
-              <p>
-                Manage common PDF tasks with online document utilities.
-                Merge multiple PDF files into one document, split PDF pages,
-                compress PDF files, convert PDF pages into images and create
-                PDF documents from images. ToolNova brings these document
-                tasks together in one convenient place.
-              </p>
-            </article>
+              <div className="about-features">
+                <div>
+                  <span>⚡</span>
+                  <h3>Simple & Fast</h3>
+                  <p>Easy-to-use tools for everyday tasks.</p>
+                </div>
+                <div>
+                  <span>✦</span>
+                  <h3>Useful Tools</h3>
+                  <p>A growing collection of practical utilities.</p>
+                </div>
+                <div>
+                  <span>📱</span>
+                  <h3>Easy Access</h3>
+                  <p>A responsive experience across devices.</p>
+                </div>
+              </div>
+            </section>
 
-            <article>
-              <h3>Text Tools for Writing and Editing</h3>
-              <p>
-                Work with text using simple online utilities. Count words
-                and characters, convert uppercase and lowercase text,
-                repeat text, reverse text and generate Lorem Ipsum
-                placeholder content. These tools can help with writing,
-                editing and preparing digital content.
-              </p>
-            </article>
+            {/* Additional SEO Content */}
+            <section className="seo-content-section" id="online-tools-guide">
+              <div className="section-heading">
+                <span className="eyebrow">EXPLORE TOOLNOVA</span>
+                <h2>Free Online Tools for Everyday Digital Tasks</h2>
+                <p>
+                  Find practical online tools for working with images,
+                  PDF documents, text, developer tasks and everyday calculations.
+                </p>
+              </div>
 
-            <article>
-              <h3>Developer Tools for Common Tasks</h3>
-              <p>
-                Use practical utilities for everyday development work.
-                Format JSON data, encode and decode Base64 text, encode
-                URLs and generate UUID identifiers. These tools are useful
-                when preparing, checking or converting common data formats.
-              </p>
-            </article>
+              <div className="seo-content">
+                <article>
+                  <h3>Online Image Tools</h3>
+                  <p>
+                    Prepare images for websites, documents and everyday projects
+                    with ToolNova image utilities. Compress image files, resize
+                    pictures, convert image formats, crop images and convert
+                    images into Base64 text. These tools help simplify common
+                    image editing tasks without requiring complex software.
+                  </p>
+                </article>
 
-            <article>
-              <h3>Everyday Utility Tools</h3>
-              <p>
-                Complete common digital tasks with handy utility tools.
-                Generate QR codes, create random passwords, calculate age,
-                work out percentages and convert measurement units.
-                ToolNova makes these frequently used utilities easy to find.
-              </p>
-            </article>
+                <article>
+                  <h3>PDF Tools for Documents</h3>
+                  <p>
+                    Manage common PDF tasks with online document utilities.
+                    Merge multiple PDF files into one document, split PDF pages,
+                    compress PDF files, convert PDF pages into images and create
+                    PDF documents from images. ToolNova brings these document
+                    tasks together in one convenient place.
+                  </p>
+                </article>
 
-            <article>
-              <h3>A Simple and Convenient Online Workspace</h3>
-              <p>
-                ToolNova brings a collection of useful digital utilities
-                together in one website. Browse tools by category or use
-                the search feature to find a particular tool. The goal is
-                to provide a straightforward experience for everyday
-                digital tasks across supported devices.
-              </p>
-            </article>
-          </div>
-        </section>
-      </main>
+                <article>
+                  <h3>Text Tools for Writing and Editing</h3>
+                  <p>
+                    Work with text using simple online utilities. Count words
+                    and characters, convert uppercase and lowercase text,
+                    repeat text, reverse text and generate Lorem Ipsum
+                    placeholder content. These tools can help with writing,
+                    editing and preparing digital content.
+                  </p>
+                </article>
 
-      <footer className="footer">
-        <a href="#home" className="brand">
-          <span className="brand-icon">T</span>
-          Tool<span>Nova</span>
-        </a>
-        <p>One platform. Many possibilities.</p>
-        <span>© {new Date().getFullYear()} ToolNova. All rights reserved.</span>
-      </footer>
+                <article>
+                  <h3>Developer Tools for Common Tasks</h3>
+                  <p>
+                    Use practical utilities for everyday development work.
+                    Format JSON data, encode and decode Base64 text, encode
+                    URLs and generate UUID identifiers. These tools are useful
+                    when preparing, checking or converting common data formats.
+                  </p>
+                </article>
+
+                <article>
+                  <h3>Everyday Utility Tools</h3>
+                  <p>
+                    Complete common digital tasks with handy utility tools.
+                    Generate QR codes, create random passwords, calculate age,
+                    work out percentages and convert measurement units.
+                    ToolNova makes these frequently used utilities easy to find.
+                  </p>
+                </article>
+
+                <article>
+                  <h3>A Simple and Convenient Online Workspace</h3>
+                  <p>
+                    ToolNova brings a collection of useful digital utilities
+                    together in one website. Browse tools by category or use
+                    the search feature to find a particular tool. The goal is
+                    to provide a straightforward experience for everyday
+                    digital tasks across supported devices.
+                  </p>
+                </article>
+              </div>
+            </section>
+          </main>
+
+          <footer className="footer">
+            <button
+              onClick={() => goToPage('home')}
+              className="brand"
+              style={{ border: 'none', background: 'none', cursor: 'pointer' }}
+            >
+              <span className="brand-icon">T</span>
+              Tool<span>Nova</span>
+            </button>
+
+            <p>One platform. Many possibilities.</p>
+            <span>© {new Date().getFullYear()} ToolNova. All rights reserved.</span>
+          </footer>
+        </>
+      )}
     </div>
   )
 }
