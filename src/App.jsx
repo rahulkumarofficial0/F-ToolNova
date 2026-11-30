@@ -26,6 +26,9 @@ import PDFCompressor from './tools/PDFCompressor'
 import PDFToImage from './tools/PDFToImage'
 import ImageToPDF from './tools/ImageToPDF'
 import About from './About'
+import Contact from './Contact'
+import PrivacyPolicy from './PrivacyPolicy'
+import TermsConditions from './TermsConditions'
 import './App.css'
 
 const categories = [
@@ -228,6 +231,27 @@ function App() {
           }}>
             About
           </a>
+
+          <a href="#contact" onClick={(event) => {
+            event.preventDefault()
+            goToPage('contact')
+          }}>
+            Contact
+          </a>
+
+          <a href="#privacy" onClick={(event) => {
+            event.preventDefault()
+            goToPage('privacy')
+          }}>
+            Privacy Policy
+          </a>
+
+          <a href="#terms" onClick={(event) => {
+            event.preventDefault()
+            goToPage('terms')
+          }}>
+            Terms & Conditions
+          </a>
         </nav>
 
         <a
@@ -242,7 +266,19 @@ function App() {
         </a>
       </header>
 
-      {activePage === 'about' ? (
+      {activePage === 'contact' ? (
+        <main>
+          <Contact />
+        </main>
+      ) : activePage === 'privacy' ? (
+        <main>
+          <PrivacyPolicy />
+        </main>
+      ) : activePage === 'terms' ? (
+        <main>
+          <TermsConditions />
+        </main>
+      ) : activePage === 'about' ? (
         <main>
           <About />
         </main>
@@ -512,6 +548,43 @@ function App() {
             </button>
 
             <p>One platform. Many possibilities.</p>
+
+            <div style={{
+              display: 'flex',
+              gap: '18px',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              margin: '12px 0'
+            }}>
+              <button
+                onClick={() => goToPage('about')}
+                style={{ cursor: 'pointer' }}
+              >
+                About
+              </button>
+
+              <button
+                onClick={() => goToPage('contact')}
+                style={{ cursor: 'pointer' }}
+              >
+                Contact
+              </button>
+
+              <button
+                onClick={() => goToPage('privacy')}
+                style={{ cursor: 'pointer' }}
+              >
+                Privacy Policy
+              </button>
+
+              <button
+                onClick={() => goToPage('terms')}
+                style={{ cursor: 'pointer' }}
+              >
+                Terms & Conditions
+              </button>
+            </div>
+
             <span>© {new Date().getFullYear()} ToolNova. All rights reserved.</span>
           </footer>
         </>
