@@ -2,6 +2,10 @@
 import React, { useRef, useState } from 'react'
 import * as pdfjsLib from 'pdfjs-dist'
 import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker
 
@@ -14,6 +18,13 @@ export default function PDFToImage() {
   const [converting, setConverting] = useState(false)
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('PDF to Image')
+  )
+
+  const refreshUsage = () => {
+    setUsage(getUsageStatus('PDF to Image'))
+  }
 
   const styles = {
     page: {
@@ -185,6 +196,16 @@ export default function PDFToImage() {
   const convertPDF = async () => {
     if (!file || converting) return
 
+    const currentUsage = getUsageStatus('PDF to Image')
+    setUsage(currentUsage)
+
+    if (!currentUsage.allowed) {
+      setError(
+        'Daily free usage limit reached. Please try again tomorrow.'
+      )
+      return
+    }
+
     setConverting(true)
     setPages([])
     setProgress(0)
@@ -231,6 +252,9 @@ export default function PDFToImage() {
       }
 
       setPages(convertedPages)
+
+      recordToolUsage('PDF to Image')
+      refreshUsage()
     } catch (err) {
       console.error(err)
       setError('Conversion failed. Please check your PDF and try again.')
@@ -323,6 +347,22 @@ export default function PDFToImage() {
               </span>
             </div>
           </div>
+        </div>
+
+        <div style={{
+          background: '#f5f0ff',
+          border: '1px solid #e4d9ff',
+          borderRadius: '12px',
+          padding: '13px 16px',
+          color: '#6842c5',
+          fontSize: '13px',
+          fontWeight: '700',
+          textAlign: 'center',
+          marginBottom: '20px'
+        }}>
+          Today's remaining uses: {usage.totalRemaining} / 10 total
+          {' | '}
+          {usage.toolRemaining} / 3 for PDF to Image
         </div>
 
         <div style={styles.grid}>
@@ -576,17 +616,23 @@ export default function PDFToImage() {
 
               <button
                 onClick={convertPDF}
-                disabled={!file || converting}
+                disabled={!file || converting || !usage.allowed}
                 style={{
                   ...styles.primaryButton,
                   width: '100%',
                   marginTop: '12px',
                   padding: '16px',
-                  opacity: !file || converting ? 0.55 : 1,
-                  cursor: !file || converting ? 'not-allowed' : 'pointer'
+                  opacity: !file || converting || !usage.allowed ? 0.55 : 1,
+                  cursor: !file || converting || !usage.allowed
+                    ? 'not-allowed'
+                    : 'pointer'
                 }}
               >
-                {converting ? 'Converting PDF...' : 'Convert to Images →'}
+                {converting
+                  ? 'Converting PDF...'
+                  : !usage.allowed
+                    ? 'Daily Free Limit Reached'
+                    : 'Convert to Images →'}
               </button>
 
               {converting && (

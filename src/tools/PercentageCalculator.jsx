@@ -1,11 +1,18 @@
 
 import { useState } from 'react';
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits';
 
 function PercentageCalculator() {
   const [percentage, setPercentage] = useState('');
   const [number, setNumber] = useState('');
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('Percentage Calculator')
+  );
 
   const calculatePercentage = () => {
     setError('');
@@ -24,7 +31,33 @@ function PercentageCalculator() {
       return;
     }
 
-    setResult((p / 100) * n);
+    const currentUsage = getUsageStatus('Percentage Calculator');
+    setUsage(currentUsage);
+
+    if (!currentUsage.allowed) {
+      setError(
+        'Daily usage limit reached! Free plan allows 3 uses of this tool and 10 total tool uses per day.'
+      );
+      return;
+    }
+
+    const calculatedResult = (p / 100) * n;
+
+    if (!Number.isFinite(calculatedResult)) {
+      setError('Unable to calculate. Please check your values.');
+      return;
+    }
+
+    const recorded = recordToolUsage('Percentage Calculator');
+
+    if (!recorded) {
+      setUsage(getUsageStatus('Percentage Calculator'));
+      setError('Daily usage limit reached. Please try again tomorrow.');
+      return;
+    }
+
+    setResult(calculatedResult);
+    setUsage(getUsageStatus('Percentage Calculator'));
   };
 
   const clearAll = () => {
@@ -32,6 +65,7 @@ function PercentageCalculator() {
     setNumber('');
     setResult(null);
     setError('');
+    setUsage(getUsageStatus('Percentage Calculator'));
   };
 
   return (
@@ -41,8 +75,14 @@ function PercentageCalculator() {
           Percentage Calculator
         </h2>
 
-        <p className="text-gray-600 mb-6">
+        <p className="text-gray-600 mb-4">
           Calculate what percentage of a number is.
+        </p>
+
+        <p className="text-purple-700 text-sm font-semibold mb-5">
+          Today's remaining uses: {usage.totalRemaining} / 10 total
+          {' | '}
+          {usage.toolRemaining} / 3 for Percentage Calculator
         </p>
 
         <label className="block text-gray-700 font-medium mb-2">

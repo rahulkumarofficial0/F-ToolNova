@@ -1,16 +1,34 @@
 
 import { useState } from 'react'
 import QRCode from 'qrcode'
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits'
 
 function QRCodeGenerator() {
   const [text, setText] = useState('')
   const [qrCode, setQrCode] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('QR Code Generator')
+  )
 
   const generateQR = async () => {
     if (!text.trim()) {
       setError('Please enter text or a URL first.')
+      setQrCode('')
+      return
+    }
+
+    const currentUsage = getUsageStatus('QR Code Generator')
+    setUsage(currentUsage)
+
+    if (!currentUsage.allowed) {
+      setError(
+        'Daily usage limit reached! Free plan allows 3 uses of this tool and 10 total tool uses per day.'
+      )
       setQrCode('')
       return
     }
@@ -25,8 +43,18 @@ function QRCodeGenerator() {
         errorCorrectionLevel: 'H',
       })
 
+      const recorded = recordToolUsage('QR Code Generator')
+
+      if (!recorded) {
+        setUsage(getUsageStatus('QR Code Generator'))
+        setError('Daily usage limit reached. Please try again tomorrow.')
+        setQrCode('')
+        return
+      }
+
       setQrCode(result)
-    } catch (err) {
+      setUsage(getUsageStatus('QR Code Generator'))
+    } catch {
       setError('Unable to generate QR code. Please try again.')
       setQrCode('')
     } finally {
@@ -47,6 +75,7 @@ function QRCodeGenerator() {
     setText('')
     setQrCode('')
     setError('')
+    setUsage(getUsageStatus('QR Code Generator'))
   }
 
   return (
@@ -63,13 +92,27 @@ function QRCodeGenerator() {
         QR Code Generator
       </h1>
 
-      <p style={{ color: '#666', marginBottom: '25px' }}>
+      <p style={{ color: '#666', marginBottom: '15px' }}>
         Create QR codes from text, links and URLs.
+      </p>
+
+      <p style={{
+        color: '#6841ca',
+        fontSize: '13px',
+        fontWeight: '600',
+        marginBottom: '20px'
+      }}>
+        Today's remaining uses: {usage.totalRemaining} / 10 total
+        {' | '}
+        {usage.toolRemaining} / 3 for QR Code Generator
       </p>
 
       <textarea
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          setText(e.target.value)
+          setError('')
+        }}
         placeholder="Enter your text or paste a URL here..."
         rows="4"
         style={{
@@ -100,7 +143,7 @@ function QRCodeGenerator() {
             color: '#fff',
             border: 'none',
             borderRadius: '8px',
-            cursor: 'pointer',
+            cursor: loading ? 'not-allowed' : 'pointer',
             fontWeight: '600'
           }}
         >

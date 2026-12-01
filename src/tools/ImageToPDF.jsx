@@ -1,6 +1,10 @@
 
 import React, { useRef, useState } from 'react'
 import { PDFDocument } from 'pdf-lib'
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits'
 
 export default function ImageToPDF() {
   const inputRef = useRef(null)
@@ -10,6 +14,13 @@ export default function ImageToPDF() {
   const [converting, setConverting] = useState(false)
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('Image to PDF')
+  )
+
+  const refreshUsage = () => {
+    setUsage(getUsageStatus('Image to PDF'))
+  }
 
   const styles = {
     page: {
@@ -131,6 +142,16 @@ export default function ImageToPDF() {
   const convertToPDF = async () => {
     if (!images.length || converting) return
 
+    const currentUsage = getUsageStatus('Image to PDF')
+    setUsage(currentUsage)
+
+    if (!currentUsage.allowed) {
+      setError(
+        'Daily free usage limit reached. Please try again tomorrow.'
+      )
+      return
+    }
+
     setConverting(true)
     setError('')
 
@@ -188,6 +209,9 @@ export default function ImageToPDF() {
       link.remove()
 
       setTimeout(() => URL.revokeObjectURL(url), 1000)
+
+      recordToolUsage('Image to PDF')
+      refreshUsage()
     } catch (err) {
       console.error(err)
       setError('PDF creation failed. Please try different images.')
@@ -276,6 +300,22 @@ export default function ImageToPDF() {
             Convert multiple images into one professional PDF document.
             Arrange your images and customize your page layout.
           </p>
+        </div>
+
+        <div style={{
+          background: '#f5f0ff',
+          border: '1px solid #e4d9ff',
+          borderRadius: '12px',
+          padding: '13px 16px',
+          color: '#6842c5',
+          fontSize: '13px',
+          fontWeight: '700',
+          textAlign: 'center',
+          marginBottom: '20px'
+        }}>
+          Today's remaining uses: {usage.totalRemaining} / 10 total
+          {' | '}
+          {usage.toolRemaining} / 3 for Image to PDF
         </div>
 
         <div style={{
@@ -574,17 +614,24 @@ export default function ImageToPDF() {
 
               <button
                 onClick={convertToPDF}
-                disabled={!images.length || converting}
+                disabled={!images.length || converting || !usage.allowed}
                 style={{
                   ...styles.button,
                   width: '100%',
                   marginTop: '15px',
                   padding: '16px',
-                  opacity: !images.length || converting ? 0.55 : 1,
-                  cursor: !images.length || converting ? 'not-allowed' : 'pointer'
+                  opacity: !images.length || converting || !usage.allowed ? 0.55 : 1,
+                  cursor:
+                    !images.length || converting || !usage.allowed
+                      ? 'not-allowed'
+                      : 'pointer'
                 }}
               >
-                {converting ? 'Creating PDF...' : 'Convert to PDF →'}
+                {converting
+                  ? 'Creating PDF...'
+                  : !usage.allowed
+                    ? 'Daily Free Limit Reached'
+                    : 'Convert to PDF →'}
               </button>
 
               {images.length > 0 && (

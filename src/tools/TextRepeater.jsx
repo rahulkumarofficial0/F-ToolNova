@@ -1,10 +1,17 @@
 
 import { useState } from 'react'
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits'
 
 function TextRepeater() {
   const [text, setText] = useState('')
   const [count, setCount] = useState(2)
   const [result, setResult] = useState('')
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('Text Repeater')
+  )
 
   const repeatText = () => {
     if (!text.trim()) {
@@ -12,8 +19,19 @@ function TextRepeater() {
       return
     }
 
+    const recorded = recordToolUsage('Text Repeater')
+
+    if (!recorded) {
+      alert(
+        'Daily usage limit reached! Free plan allows 3 uses of this tool and 10 total tool uses per day.'
+      )
+      setUsage(getUsageStatus('Text Repeater'))
+      return
+    }
+
     const repeatCount = Math.min(1000, Math.max(1, Number(count) || 1))
     setResult(Array(repeatCount).fill(text).join('\n'))
+    setUsage(getUsageStatus('Text Repeater'))
   }
 
   const copyResult = async () => {
@@ -37,6 +55,12 @@ function TextRepeater() {
     <div className="word-counter">
       <h2>Text Repeater</h2>
       <p>Repeat your text as many times as you need.</p>
+
+      <p>
+        Today's remaining uses: {usage.totalRemaining} / 10 total
+        {' | '}
+        {usage.toolRemaining} / 3 for Text Repeater
+      </p>
 
       <textarea
         value={text}

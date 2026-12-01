@@ -1,5 +1,9 @@
 
 import React, { useRef, useState } from 'react';
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits';
 
 export default function ImageConverter() {
   const [image, setImage] = useState(null);
@@ -9,6 +13,9 @@ export default function ImageConverter() {
   const [convertedImage, setConvertedImage] = useState('');
   const [error, setError] = useState('');
   const [converting, setConverting] = useState(false);
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('Image Converter')
+  );
   const fileRef = useRef(null);
 
   const handleUpload = (event) => {
@@ -36,11 +43,22 @@ export default function ImageConverter() {
     };
 
     reader.readAsDataURL(file);
+    event.target.value = '';
   };
 
   const convertImage = () => {
     if (!image) {
       setError('Please upload an image first.');
+      return;
+    }
+
+    const currentUsage = getUsageStatus('Image Converter');
+    setUsage(currentUsage);
+
+    if (!currentUsage.allowed) {
+      setError(
+        'Daily usage limit reached! Free plan allows 3 uses of this tool and 10 total tool uses per day.'
+      );
       return;
     }
 
@@ -71,6 +89,24 @@ export default function ImageConverter() {
           : undefined
       );
 
+      if (output === 'data:,') {
+        setError('Could not convert this image. Please try another file.');
+        setConverting(false);
+        return;
+      }
+
+      const recorded = recordToolUsage('Image Converter');
+
+      if (!recorded) {
+        setUsage(getUsageStatus('Image Converter'));
+        setError(
+          'Daily usage limit reached! Free plan allows 3 uses of this tool and 10 total tool uses per day.'
+        );
+        setConverting(false);
+        return;
+      }
+
+      setUsage(getUsageStatus('Image Converter'));
       setConvertedImage(output);
       setConverting(false);
     };
@@ -129,6 +165,12 @@ export default function ImageConverter() {
           padding: 25px;
           box-shadow: 0 8px 30px rgba(75, 50, 130, .06);
           margin-bottom: 22px;
+        }
+        .ic-usage {
+          color: #6841c6;
+          font-size: 13px;
+          font-weight: 700;
+          margin: 0 0 20px;
         }
         .ic-upload {
           display: block;
@@ -233,6 +275,12 @@ export default function ImageConverter() {
       </div>
 
       <div className="ic-card">
+        <p className="ic-usage">
+          Today's remaining uses: {usage.totalRemaining} / 10 total
+          {' | '}
+          {usage.toolRemaining} / 3 for Image Converter
+        </p>
+
         <label className="ic-upload">
           <input
             ref={fileRef}
@@ -307,7 +355,7 @@ export default function ImageConverter() {
           </button>
         </div>
 
-        {error && <div className="ic-error">{error}</div>}
+        {error && <div className="ic-error" role="alert">{error}</div>}
 
         <div className="ic-preview-grid">
           <div className="ic-preview">

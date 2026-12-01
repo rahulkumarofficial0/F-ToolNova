@@ -1,5 +1,9 @@
 
 import React, { useRef, useState, useEffect } from 'react';
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits';
 
 const ImageCropper = () => {
   const [image, setImage] = useState(null);
@@ -7,6 +11,9 @@ const ImageCropper = () => {
   const [crop, setCrop] = useState({ x: 0, y: 0, width: 0, height: 0 });
   const [croppedImage, setCroppedImage] = useState(null);
   const [error, setError] = useState('');
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('Image Cropper')
+  );
 
   const imageRef = useRef(null);
   const canvasRef = useRef(null);
@@ -23,6 +30,7 @@ const ImageCropper = () => {
 
     if (!file.type.startsWith('image/')) {
       setError('Please select a valid image file.');
+      e.target.value = '';
       return;
     }
 
@@ -32,6 +40,7 @@ const ImageCropper = () => {
     setImage(url);
     setCroppedImage(null);
     setError('');
+    e.target.value = '';
   };
 
   const handleImageLoad = () => {
@@ -83,6 +92,16 @@ const ImageCropper = () => {
   const cropImage = () => {
     if (!imageRef.current || !canvasRef.current) return;
 
+    const currentUsage = getUsageStatus('Image Cropper');
+    setUsage(currentUsage);
+
+    if (!currentUsage.allowed) {
+      setError(
+        'Daily usage limit reached! Free plan allows 3 uses of this tool and 10 total tool uses per day.'
+      );
+      return;
+    }
+
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
 
@@ -94,20 +113,42 @@ const ImageCropper = () => {
     canvas.width = crop.width;
     canvas.height = crop.height;
 
-    ctx.drawImage(
-      imageRef.current,
-      crop.x,
-      crop.y,
-      crop.width,
-      crop.height,
-      0,
-      0,
-      crop.width,
-      crop.height
-    );
+    try {
+      ctx.drawImage(
+        imageRef.current,
+        crop.x,
+        crop.y,
+        crop.width,
+        crop.height,
+        0,
+        0,
+        crop.width,
+        crop.height
+      );
 
-    setCroppedImage(canvas.toDataURL('image/png'));
-    setError('');
+      const output = canvas.toDataURL('image/png');
+
+      if (!output || output === 'data:,') {
+        setError('Could not crop this image. Please try again.');
+        return;
+      }
+
+      const recorded = recordToolUsage('Image Cropper');
+
+      if (!recorded) {
+        setUsage(getUsageStatus('Image Cropper'));
+        setError(
+          'Daily usage limit reached! Free plan allows 3 uses of this tool and 10 total tool uses per day.'
+        );
+        return;
+      }
+
+      setUsage(getUsageStatus('Image Cropper'));
+      setCroppedImage(output);
+      setError('');
+    } catch {
+      setError('Unable to crop this image. Please try again.');
+    }
   };
 
   const downloadImage = () => {
@@ -173,6 +214,17 @@ const ImageCropper = () => {
         textAlign: 'center',
         marginBottom: '25px'
       }}>
+        <p style={{
+          color: '#6d28d9',
+          fontSize: '13px',
+          fontWeight: '600',
+          marginTop: 0
+        }}>
+          Today's remaining uses: {usage.totalRemaining} / 10 total
+          {' | '}
+          {usage.toolRemaining} / 3 for Image Cropper
+        </p>
+
         <input
           type="file"
           accept="image/*"
@@ -185,7 +237,9 @@ const ImageCropper = () => {
       </div>
 
       {error && (
-        <p style={{ color: '#dc2626', textAlign: 'center' }}>{error}</p>
+        <p role="alert" style={{ color: '#dc2626', textAlign: 'center' }}>
+          {error}
+        </p>
       )}
 
       {image && (

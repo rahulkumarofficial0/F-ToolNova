@@ -1,5 +1,9 @@
 
 import { useEffect, useRef, useState } from 'react';
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits';
 
 function ImageCompressor() {
   const inputRef = useRef(null);
@@ -15,6 +19,9 @@ function ImageCompressor() {
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState('');
   const [dimensions, setDimensions] = useState('');
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('Image Compressor')
+  );
 
   useEffect(() => {
     return () => {
@@ -101,6 +108,19 @@ function ImageCompressor() {
             setLoading(false);
             return;
           }
+
+          const recorded = recordToolUsage('Image Compressor');
+
+          if (!recorded) {
+            setError(
+              'Daily usage limit reached! Free plan allows 3 uses of this tool and 10 total tool uses per day.'
+            );
+            setUsage(getUsageStatus('Image Compressor'));
+            setLoading(false);
+            return;
+          }
+
+          setUsage(getUsageStatus('Image Compressor'));
 
           if (resultUrl.current) URL.revokeObjectURL(resultUrl.current);
 
@@ -254,6 +274,12 @@ function ImageCompressor() {
         }
         .nova-heading { font-size: 20px; font-weight: 800; margin: 0; }
         .nova-subheading { color: #898397; font-size: 13px; margin: 8px 0 20px; }
+        .nova-usage {
+          color: #7044d5;
+          font-size: 13px;
+          font-weight: 700;
+          margin: 10px 0 18px;
+        }
         .nova-drop {
           min-height: 315px;
           border: 2px dashed #c9b9f2;
@@ -474,6 +500,11 @@ function ImageCompressor() {
           <div className="nova-workspace-grid">
             <div>
               <h2 className="nova-heading">Upload your image</h2>
+              <p className="nova-usage">
+                Today's remaining uses: {usage.totalRemaining} / 10 total
+                {' | '}
+                {usage.toolRemaining} / 3 for Image Compressor
+              </p>
               <p className="nova-subheading">Select or drop an image to begin</p>
 
               <div

@@ -1,15 +1,34 @@
 
 import { useState } from 'react'
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits'
 
 function LoremIpsumGenerator() {
   const [count, setCount] = useState(3)
   const [result, setResult] = useState('')
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('Lorem Ipsum Generator')
+  )
 
   const sampleText = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.'
 
   const generateText = () => {
     const paragraphs = Math.min(50, Math.max(1, Number(count) || 1))
+
+    const recorded = recordToolUsage('Lorem Ipsum Generator')
+
+    if (!recorded) {
+      alert(
+        'Daily usage limit reached! Free plan allows 3 uses of this tool and 10 total tool uses per day.'
+      )
+      setUsage(getUsageStatus('Lorem Ipsum Generator'))
+      return
+    }
+
     setResult(Array(paragraphs).fill(sampleText).join('\n\n'))
+    setUsage(getUsageStatus('Lorem Ipsum Generator'))
   }
 
   const copyResult = async () => {
@@ -32,6 +51,12 @@ function LoremIpsumGenerator() {
     <div className="word-counter">
       <h2>Lorem Ipsum Generator</h2>
       <p>Generate placeholder text for your designs and projects.</p>
+
+      <p>
+        Today's remaining uses: {usage.totalRemaining} / 10 total
+        {' | '}
+        {usage.toolRemaining} / 3 for this tool
+      </p>
 
       <div style={{ marginTop: '18px' }}>
         <label

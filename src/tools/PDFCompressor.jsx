@@ -1,6 +1,10 @@
 
 import { useState } from 'react'
 import { PDFDocument } from 'pdf-lib'
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits'
 
 function PDFCompressor() {
   const [file, setFile] = useState(null)
@@ -8,6 +12,13 @@ function PDFCompressor() {
   const [processing, setProcessing] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('PDF Compressor')
+  )
+
+  const refreshUsage = () => {
+    setUsage(getUsageStatus('PDF Compressor'))
+  }
 
   const handleFile = (selectedFile) => {
     setMessage('')
@@ -26,6 +37,15 @@ function PDFCompressor() {
   const compressPDF = async () => {
     if (!file) {
       setError('Please upload a PDF file first.')
+      return
+    }
+
+    refreshUsage()
+
+    if (!getUsageStatus('PDF Compressor').allowed) {
+      setError(
+        'Daily free usage limit reached. Please try again tomorrow.'
+      )
       return
     }
 
@@ -56,6 +76,9 @@ function PDFCompressor() {
       link.remove()
 
       setTimeout(() => URL.revokeObjectURL(url), 1000)
+
+      recordToolUsage('PDF Compressor')
+      refreshUsage()
 
       const originalSize = file.size
       const compressedSize = blob.size
@@ -136,6 +159,21 @@ function PDFCompressor() {
         padding: '25px',
         boxShadow: '0 8px 30px rgba(60, 40, 100, 0.06)',
       }}>
+        <div style={{
+          background: '#f6f3ff',
+          padding: '12px 15px',
+          borderRadius: '10px',
+          marginBottom: '18px',
+          color: '#6841ca',
+          fontSize: '13px',
+          fontWeight: '600',
+          textAlign: 'center',
+        }}>
+          Today's remaining uses: {usage.totalRemaining} / 10 total
+          {' | '}
+          {usage.toolRemaining} / 3 for PDF Compressor
+        </div>
+
         <label
           htmlFor="pdf-compressor-upload"
           style={{
@@ -265,21 +303,31 @@ function PDFCompressor() {
 
         <button
           onClick={compressPDF}
-          disabled={!file || processing}
+          disabled={!file || processing || !usage.allowed}
           style={{
             width: '100%',
             marginTop: '20px',
             padding: '15px',
-            background: !file || processing ? '#b9acd9' : '#6841ca',
+            background:
+              !file || processing || !usage.allowed
+                ? '#b9acd9'
+                : '#6841ca',
             color: '#ffffff',
             border: 'none',
             borderRadius: '11px',
             fontSize: '16px',
             fontWeight: '600',
-            cursor: !file || processing ? 'not-allowed' : 'pointer',
+            cursor:
+              !file || processing || !usage.allowed
+                ? 'not-allowed'
+                : 'pointer',
           }}
         >
-          {processing ? 'Processing PDF...' : 'Compress PDF ↓'}
+          {processing
+            ? 'Processing PDF...'
+            : !usage.allowed
+              ? 'Daily Free Limit Reached'
+              : 'Compress PDF ↓'}
         </button>
 
         <button

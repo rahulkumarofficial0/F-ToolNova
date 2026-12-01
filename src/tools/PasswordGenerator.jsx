@@ -1,5 +1,9 @@
 
 import { useState } from 'react'
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits'
 
 function PasswordGenerator() {
   const [length, setLength] = useState(12)
@@ -9,8 +13,22 @@ function PasswordGenerator() {
   const [includeSymbols, setIncludeSymbols] = useState(true)
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('Password Generator')
+  )
 
   const generatePassword = () => {
+    const currentUsage = getUsageStatus('Password Generator')
+    setUsage(currentUsage)
+
+    if (!currentUsage.allowed) {
+      setMessage(
+        'Daily usage limit reached! Free plan allows 3 uses of this tool and 10 total tool uses per day.'
+      )
+      setPassword('')
+      return
+    }
+
     let characters = ''
 
     if (includeUppercase) characters += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -24,17 +42,32 @@ function PasswordGenerator() {
       return
     }
 
-    const randomValues = new Uint32Array(length)
-    window.crypto.getRandomValues(randomValues)
+    try {
+      const randomValues = new Uint32Array(length)
+      window.crypto.getRandomValues(randomValues)
 
-    let result = ''
+      let result = ''
 
-    for (let i = 0; i < length; i++) {
-      result += characters[randomValues[i] % characters.length]
+      for (let i = 0; i < length; i++) {
+        result += characters[randomValues[i] % characters.length]
+      }
+
+      const recorded = recordToolUsage('Password Generator')
+
+      if (!recorded) {
+        setUsage(getUsageStatus('Password Generator'))
+        setMessage('Daily usage limit reached. Please try again tomorrow.')
+        setPassword('')
+        return
+      }
+
+      setPassword(result)
+      setUsage(getUsageStatus('Password Generator'))
+      setMessage('')
+    } catch {
+      setMessage('Password generation failed. Please try again.')
+      setPassword('')
     }
-
-    setPassword(result)
-    setMessage('')
   }
 
   const copyPassword = async () => {
@@ -56,6 +89,7 @@ function PasswordGenerator() {
     setIncludeLowercase(true)
     setIncludeNumbers(true)
     setIncludeSymbols(true)
+    setUsage(getUsageStatus('Password Generator'))
   }
 
   const checkboxStyle = {
@@ -88,9 +122,20 @@ function PasswordGenerator() {
       <p style={{
         color: '#666',
         textAlign: 'center',
-        marginBottom: '25px'
+        marginBottom: '18px'
       }}>
         Generate a random password using your preferred options.
+      </p>
+
+      <p style={{
+        textAlign: 'center',
+        color: '#6841ca',
+        fontSize: '13px',
+        fontWeight: '600'
+      }}>
+        Today's remaining uses: {usage.totalRemaining} / 10 total
+        {' | '}
+        {usage.toolRemaining} / 3 for Password Generator
       </p>
 
       <label style={{ fontWeight: '600', color: '#333' }}>
@@ -115,38 +160,26 @@ function PasswordGenerator() {
       </h3>
 
       <label style={checkboxStyle}>
-        <input
-          type="checkbox"
-          checked={includeUppercase}
-          onChange={(e) => setIncludeUppercase(e.target.checked)}
-        />
+        <input type="checkbox" checked={includeUppercase}
+          onChange={(e) => setIncludeUppercase(e.target.checked)} />
         Uppercase Letters (A-Z)
       </label>
 
       <label style={checkboxStyle}>
-        <input
-          type="checkbox"
-          checked={includeLowercase}
-          onChange={(e) => setIncludeLowercase(e.target.checked)}
-        />
+        <input type="checkbox" checked={includeLowercase}
+          onChange={(e) => setIncludeLowercase(e.target.checked)} />
         Lowercase Letters (a-z)
       </label>
 
       <label style={checkboxStyle}>
-        <input
-          type="checkbox"
-          checked={includeNumbers}
-          onChange={(e) => setIncludeNumbers(e.target.checked)}
-        />
+        <input type="checkbox" checked={includeNumbers}
+          onChange={(e) => setIncludeNumbers(e.target.checked)} />
         Numbers (0-9)
       </label>
 
       <label style={checkboxStyle}>
-        <input
-          type="checkbox"
-          checked={includeSymbols}
-          onChange={(e) => setIncludeSymbols(e.target.checked)}
-        />
+        <input type="checkbox" checked={includeSymbols}
+          onChange={(e) => setIncludeSymbols(e.target.checked)} />
         Symbols (!@#$...)
       </label>
 
@@ -208,7 +241,8 @@ function PasswordGenerator() {
       {message && (
         <p style={{
           textAlign: 'center',
-          color: message.includes('failed') || message.includes('Please')
+          color: message.includes('failed') || message.includes('Please') ||
+            message.includes('limit')
             ? '#dc2626'
             : '#16a34a',
           marginTop: '15px'

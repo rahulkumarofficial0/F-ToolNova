@@ -1,13 +1,31 @@
 
 import { useState } from 'react'
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits'
 
 function Base64Encoder() {
   const [text, setText] = useState('')
   const [result, setResult] = useState('')
   const [message, setMessage] = useState('')
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('Base64 Encoder')
+  )
 
   const encodeText = () => {
     if (!text) return
+
+    const currentUsage = getUsageStatus('Base64 Encoder')
+    setUsage(currentUsage)
+
+    if (!currentUsage.allowed) {
+      setResult('')
+      setMessage(
+        'Daily usage limit reached! Free plan allows 3 uses of this tool and 10 total tool uses per day.'
+      )
+      return
+    }
 
     try {
       const bytes = new TextEncoder().encode(text)
@@ -15,7 +33,19 @@ function Base64Encoder() {
         String.fromCharCode(byte)
       ).join('')
 
-      setResult(btoa(binary))
+      const encoded = btoa(binary)
+
+      const recorded = recordToolUsage('Base64 Encoder')
+
+      if (!recorded) {
+        setUsage(getUsageStatus('Base64 Encoder'))
+        setResult('')
+        setMessage('Daily usage limit reached. Please try again tomorrow.')
+        return
+      }
+
+      setResult(encoded)
+      setUsage(getUsageStatus('Base64 Encoder'))
       setMessage('Text encoded successfully!')
     } catch {
       setResult('')
@@ -38,12 +68,24 @@ function Base64Encoder() {
     setText('')
     setResult('')
     setMessage('')
+    setUsage(getUsageStatus('Base64 Encoder'))
   }
 
   return (
     <div className="word-counter">
       <h2>Base64 Encoder</h2>
       <p>Convert your text into Base64 encoded format instantly.</p>
+
+      <p style={{
+        color: '#6841ca',
+        fontSize: '13px',
+        fontWeight: '600',
+        margin: '15px 0'
+      }}>
+        Today's remaining uses: {usage.totalRemaining} / 10 total
+        {' | '}
+        {usage.toolRemaining} / 3 for Base64 Encoder
+      </p>
 
       <textarea
         value={text}
@@ -65,7 +107,10 @@ function Base64Encoder() {
           Copy Result
         </button>
 
-        <button onClick={clearText} disabled={!text && !result && !message}>
+        <button
+          onClick={clearText}
+          disabled={!text && !result && !message}
+        >
           Clear Text
         </button>
       </div>

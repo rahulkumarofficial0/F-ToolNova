@@ -1,6 +1,10 @@
 
 import { useState } from 'react'
 import { PDFDocument } from 'pdf-lib'
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits'
 
 export default function PDFSplitter() {
   const [file, setFile] = useState(null)
@@ -10,6 +14,9 @@ export default function PDFSplitter() {
   const [processing, setProcessing] = useState(false)
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('success')
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('PDF Splitter')
+  )
 
   const handleFile = async (event) => {
     const selected = event.target.files?.[0]
@@ -45,6 +52,17 @@ export default function PDFSplitter() {
   const splitPDF = async () => {
     if (!pdfBytes || !pageCount) {
       setMessage('Please upload a PDF first.')
+      setMessageType('error')
+      return
+    }
+
+    const currentUsage = getUsageStatus('PDF Splitter')
+    setUsage(currentUsage)
+
+    if (!currentUsage.allowed) {
+      setMessage(
+        'Daily usage limit reached! Free plan allows 3 PDF Splitter uses and 10 total tool uses per day.'
+      )
       setMessageType('error')
       return
     }
@@ -117,6 +135,19 @@ export default function PDFSplitter() {
       copiedPages.forEach(page => newPDF.addPage(page))
 
       const outputBytes = await newPDF.save()
+
+      // Record usage only after successful PDF extraction.
+      const recorded = recordToolUsage('PDF Splitter')
+
+      if (!recorded) {
+        setUsage(getUsageStatus('PDF Splitter'))
+        setMessage('Daily usage limit reached. Please try again tomorrow.')
+        setMessageType('error')
+        return
+      }
+
+      setUsage(getUsageStatus('PDF Splitter'))
+
       const blob = new Blob([outputBytes], {
         type: 'application/pdf',
       })
@@ -208,6 +239,17 @@ export default function PDFSplitter() {
           border-radius: 22px;
           padding: 27px;
           box-shadow: 0 12px 40px rgba(49, 31, 91, .06);
+        }
+
+        .pdf-splitter-usage {
+          text-align: center;
+          padding: 12px;
+          margin-bottom: 20px;
+          border-radius: 10px;
+          background: #f3efff;
+          color: #6841ca;
+          font-size: 13px;
+          font-weight: 700;
         }
 
         .pdf-splitter-upload {
@@ -440,6 +482,12 @@ export default function PDFSplitter() {
         </div>
 
         <div className="pdf-splitter-card">
+          <div className="pdf-splitter-usage">
+            Today's remaining uses: {usage.totalRemaining} / 10 total
+            {' | '}
+            {usage.toolRemaining} / 3 for PDF Splitter
+          </div>
+
           <label className="pdf-splitter-upload">
             <div className="pdf-splitter-upload-icon">⬆</div>
             <strong>Upload your PDF file</strong>
@@ -489,9 +537,13 @@ export default function PDFSplitter() {
           <button
             className="pdf-splitter-button"
             onClick={splitPDF}
-            disabled={!file || processing}
+            disabled={!file || processing || !usage.allowed}
           >
-            {processing ? '⏳ Processing PDF...' : '✦ Extract & Download PDF'}
+            {processing
+              ? '⏳ Processing PDF...'
+              : !usage.allowed
+                ? 'Daily Free Limit Reached'
+                : '✦ Extract & Download PDF'}
           </button>
 
           {file && (

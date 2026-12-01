@@ -1,12 +1,19 @@
 
 import { useState } from 'react'
 import { PDFDocument } from 'pdf-lib'
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits'
 
 export default function PDFMerger() {
   const [files, setFiles] = useState([])
   const [merging, setMerging] = useState(false)
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('success')
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('PDF Merger')
+  )
 
   const handleFiles = (event) => {
     const selected = Array.from(event.target.files || [])
@@ -44,6 +51,17 @@ export default function PDFMerger() {
       return
     }
 
+    const currentUsage = getUsageStatus('PDF Merger')
+    setUsage(currentUsage)
+
+    if (!currentUsage.allowed) {
+      setMessage(
+        'Daily usage limit reached! Free plan allows 3 PDF Merger uses and 10 total tool uses per day.'
+      )
+      setMessageType('error')
+      return
+    }
+
     try {
       setMerging(true)
       setMessage('')
@@ -53,12 +71,28 @@ export default function PDFMerger() {
       for (const file of files) {
         const bytes = await file.arrayBuffer()
         const pdf = await PDFDocument.load(bytes)
-        const pages = await mergedPDF.copyPages(pdf, pdf.getPageIndices())
+        const pages = await mergedPDF.copyPages(
+          pdf,
+          pdf.getPageIndices()
+        )
 
         pages.forEach(page => mergedPDF.addPage(page))
       }
 
       const mergedBytes = await mergedPDF.save()
+
+      // Count usage only after successful PDF generation.
+      const recorded = recordToolUsage('PDF Merger')
+
+      if (!recorded) {
+        setUsage(getUsageStatus('PDF Merger'))
+        setMessage('Daily usage limit reached. Please try again tomorrow.')
+        setMessageType('error')
+        return
+      }
+
+      setUsage(getUsageStatus('PDF Merger'))
+
       const blob = new Blob([mergedBytes], {
         type: 'application/pdf',
       })
@@ -91,7 +125,10 @@ export default function PDFMerger() {
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
   }
 
-  const totalSize = files.reduce((total, file) => total + file.size, 0)
+  const totalSize = files.reduce(
+    (total, file) => total + file.size,
+    0
+  )
 
   return (
     <div className="pdf-merger-page">
@@ -150,6 +187,17 @@ export default function PDFMerger() {
           border-radius: 22px;
           padding: 27px;
           box-shadow: 0 12px 40px rgba(49, 31, 91, .06);
+        }
+
+        .pdf-usage-status {
+          text-align: center;
+          padding: 12px;
+          margin-bottom: 20px;
+          border-radius: 10px;
+          background: #f3efff;
+          color: #6841ca;
+          font-size: 13px;
+          font-weight: 700;
         }
 
         .pdf-upload-area {
@@ -410,6 +458,12 @@ export default function PDFMerger() {
         </div>
 
         <div className="pdf-merger-card">
+          <div className="pdf-usage-status">
+            Today's remaining uses: {usage.totalRemaining} / 10 total
+            {' | '}
+            {usage.toolRemaining} / 3 for PDF Merger
+          </div>
+
           <label className="pdf-upload-area">
             <div className="pdf-upload-symbol">⬆</div>
             <strong>Drop your PDF files here</strong>
@@ -475,11 +529,13 @@ export default function PDFMerger() {
           <button
             className="pdf-merge-button"
             onClick={mergePDFs}
-            disabled={merging || files.length < 2}
+            disabled={merging || files.length < 2 || !usage.allowed}
           >
             {merging
               ? '⏳ Merging your PDFs...'
-              : '✦ Merge PDF Files'}
+              : !usage.allowed
+                ? 'Daily Free Limit Reached'
+                : '✦ Merge PDF Files'}
           </button>
 
           {message && (

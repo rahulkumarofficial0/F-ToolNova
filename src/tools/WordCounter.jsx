@@ -1,8 +1,34 @@
 
 import { useState } from 'react'
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits'
 
 function WordCounter() {
   const [text, setText] = useState('')
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('Word Counter')
+  )
+
+  const handleTextChange = (value) => {
+    // Count only when a new non-empty text session starts.
+    if (!text.trim() && value.trim()) {
+      const recorded = recordToolUsage('Word Counter')
+
+      if (!recorded) {
+        alert(
+          'Daily usage limit reached! Free plan allows 3 uses of this tool and 10 total tool uses per day.'
+        )
+        setUsage(getUsageStatus('Word Counter'))
+        return
+      }
+
+      setUsage(getUsageStatus('Word Counter'))
+    }
+
+    setText(value)
+  }
 
   const words = text.trim()
     ? text.trim().split(/\s+/).length
@@ -35,9 +61,15 @@ function WordCounter() {
       <h2>Word Counter</h2>
       <p>Count words, characters and sentences instantly.</p>
 
+      <p>
+        Today's remaining uses: {usage.totalRemaining} / 10 total
+        {' | '}
+        {usage.toolRemaining} / 3 for Word Counter
+      </p>
+
       <textarea
         value={text}
-        onChange={event => setText(event.target.value)}
+        onChange={event => handleTextChange(event.target.value)}
         placeholder="Start typing or paste your text here..."
         rows={10}
       />

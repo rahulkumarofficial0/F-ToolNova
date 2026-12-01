@@ -1,4 +1,9 @@
+
 import { useState } from 'react';
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits';
 
 function UnitConverter() {
   const [category, setCategory] = useState('Length');
@@ -6,6 +11,9 @@ function UnitConverter() {
   const [toUnit, setToUnit] = useState('Kilometer');
   const [value, setValue] = useState('1');
   const [result, setResult] = useState(null);
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('Unit Converter')
+  );
 
   const units = {
     Length: {
@@ -62,23 +70,50 @@ function UnitConverter() {
       return;
     }
 
+    const currentUsage = getUsageStatus('Unit Converter');
+    setUsage(currentUsage);
+
+    if (!currentUsage.allowed) {
+      setResult(
+        'Daily usage limit reached! Free plan allows 3 uses of this tool and 10 total tool uses per day.'
+      );
+      return;
+    }
+
     const number = Number(value);
     let converted;
 
     if (category === 'Temperature') {
       converted = convertTemperature(number, fromUnit, toUnit);
     } else {
-      converted = (number * units[category][fromUnit]) / units[category][toUnit];
+      converted =
+        (number * units[category][fromUnit]) / units[category][toUnit];
+    }
+
+    if (!Number.isFinite(converted)) {
+      setResult('Unable to convert this value. Please try again.');
+      return;
+    }
+
+    const recorded = recordToolUsage('Unit Converter');
+
+    if (!recorded) {
+      setUsage(getUsageStatus('Unit Converter'));
+      setResult('Daily usage limit reached. Please try again tomorrow.');
+      return;
     }
 
     setResult(
       `${number} ${fromUnit} = ${Number(converted.toFixed(8))} ${toUnit}`
     );
+
+    setUsage(getUsageStatus('Unit Converter'));
   };
 
   const handleClear = () => {
     setValue('');
     setResult(null);
+    setUsage(getUsageStatus('Unit Converter'));
   };
 
   return (
@@ -88,8 +123,14 @@ function UnitConverter() {
           Unit Converter
         </h1>
 
-        <p className="text-gray-500 text-center mb-6">
+        <p className="text-gray-500 text-center mb-4">
           Convert different units quickly and easily.
+        </p>
+
+        <p className="text-purple-700 text-center text-sm font-semibold mb-6">
+          Today's remaining uses: {usage.totalRemaining} / 10 total
+          {' | '}
+          {usage.toolRemaining} / 3 for Unit Converter
         </p>
 
         <label className="block font-semibold text-gray-700 mb-2">
@@ -113,7 +154,10 @@ function UnitConverter() {
         <input
           type="number"
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setResult(null);
+          }}
           placeholder="Enter a number"
           className="w-full border border-gray-300 rounded-lg p-3 mb-5 focus:outline-none focus:ring-2 focus:ring-purple-500"
         />

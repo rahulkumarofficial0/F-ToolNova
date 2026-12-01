@@ -1,13 +1,31 @@
 
 import { useState } from 'react'
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits'
 
 function Base64Decoder() {
   const [text, setText] = useState('')
   const [result, setResult] = useState('')
   const [message, setMessage] = useState('')
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('Base64 Decoder')
+  )
 
   const decodeText = () => {
     if (!text.trim()) return
+
+    const currentUsage = getUsageStatus('Base64 Decoder')
+    setUsage(currentUsage)
+
+    if (!currentUsage.allowed) {
+      setResult('')
+      setMessage(
+        'Daily usage limit reached! Free plan allows 3 uses of this tool and 10 total tool uses per day.'
+      )
+      return
+    }
 
     try {
       const binary = atob(text.trim())
@@ -19,7 +37,17 @@ function Base64Decoder() {
         fatal: true
       }).decode(bytes)
 
+      const recorded = recordToolUsage('Base64 Decoder')
+
+      if (!recorded) {
+        setUsage(getUsageStatus('Base64 Decoder'))
+        setResult('')
+        setMessage('Daily usage limit reached. Please try again tomorrow.')
+        return
+      }
+
       setResult(decoded)
+      setUsage(getUsageStatus('Base64 Decoder'))
       setMessage('Text decoded successfully!')
     } catch {
       setResult('')
@@ -42,12 +70,24 @@ function Base64Decoder() {
     setText('')
     setResult('')
     setMessage('')
+    setUsage(getUsageStatus('Base64 Decoder'))
   }
 
   return (
     <div className="word-counter">
       <h2>Base64 Decoder</h2>
       <p>Convert Base64 encoded text into readable text instantly.</p>
+
+      <p style={{
+        color: '#6841ca',
+        fontSize: '13px',
+        fontWeight: '600',
+        margin: '15px 0'
+      }}>
+        Today's remaining uses: {usage.totalRemaining} / 10 total
+        {' | '}
+        {usage.toolRemaining} / 3 for Base64 Decoder
+      </p>
 
       <textarea
         value={text}

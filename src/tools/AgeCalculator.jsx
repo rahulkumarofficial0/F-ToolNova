@@ -1,10 +1,17 @@
 
 import { useState } from 'react';
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits';
 
 function AgeCalculator() {
   const [birthDate, setBirthDate] = useState('');
   const [age, setAge] = useState(null);
   const [error, setError] = useState('');
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('Age Calculator')
+  );
 
   const calculateAge = () => {
     setError('');
@@ -18,8 +25,23 @@ function AgeCalculator() {
     const birth = new Date(`${birthDate}T00:00:00`);
     const today = new Date();
 
+    if (Number.isNaN(birth.getTime())) {
+      setError('Please select a valid date of birth.');
+      return;
+    }
+
     if (birth > today) {
       setError('Date of birth cannot be in the future.');
+      return;
+    }
+
+    const currentUsage = getUsageStatus('Age Calculator');
+    setUsage(currentUsage);
+
+    if (!currentUsage.allowed) {
+      setError(
+        'Daily usage limit reached! Free plan allows 3 uses of this tool and 10 total tool uses per day.'
+      );
       return;
     }
 
@@ -42,13 +64,23 @@ function AgeCalculator() {
       months += 12;
     }
 
+    const recorded = recordToolUsage('Age Calculator');
+
+    if (!recorded) {
+      setUsage(getUsageStatus('Age Calculator'));
+      setError('Daily usage limit reached. Please try again tomorrow.');
+      return;
+    }
+
     setAge({ years, months, days });
+    setUsage(getUsageStatus('Age Calculator'));
   };
 
   const clearAll = () => {
     setBirthDate('');
     setAge(null);
     setError('');
+    setUsage(getUsageStatus('Age Calculator'));
   };
 
   return (
@@ -58,8 +90,14 @@ function AgeCalculator() {
           Age Calculator
         </h2>
 
-        <p className="text-gray-600 mb-6">
+        <p className="text-gray-600 mb-4">
           Calculate your age in years, months and days.
+        </p>
+
+        <p className="text-purple-700 text-sm font-semibold mb-5">
+          Today's remaining uses: {usage.totalRemaining} / 10 total
+          {' | '}
+          {usage.toolRemaining} / 3 for Age Calculator
         </p>
 
         <label className="block text-gray-700 font-medium mb-2">

@@ -1,75 +1,111 @@
 
-import React, { useState } from 'react'
+import React, { useState } from 'react';
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits';
 
 const ImageToBase64 = () => {
-  const [image, setImage] = useState(null)
-  const [base64, setBase64] = useState('')
-  const [fileName, setFileName] = useState('')
-  const [error, setError] = useState('')
-  const [copied, setCopied] = useState(false)
+  const [image, setImage] = useState(null);
+  const [base64, setBase64] = useState('');
+  const [fileName, setFileName] = useState('');
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('Image to Base64')
+  );
 
   const handleUpload = (event) => {
-    const file = event.target.files?.[0]
-    if (!file) return
+    const file = event.target.files?.[0];
+    if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      setError('Please select a valid image file.')
-      return
+      setError('Please select a valid image file.');
+      event.target.value = '';
+      return;
     }
 
-    setError('')
-    setCopied(false)
-    setImage(null)
-    setBase64('')
-    setFileName(file.name)
+    const currentUsage = getUsageStatus('Image to Base64');
+    setUsage(currentUsage);
 
-    const reader = new FileReader()
+    if (!currentUsage.allowed) {
+      setError(
+        'Daily usage limit reached! Free plan allows 3 uses of this tool and 10 total tool uses per day.'
+      );
+      event.target.value = '';
+      return;
+    }
+
+    setError('');
+    setCopied(false);
+    setImage(null);
+    setBase64('');
+    setFileName(file.name);
+
+    const reader = new FileReader();
 
     reader.onload = () => {
-      setBase64(reader.result)
-      setImage(reader.result)
-    }
+      if (typeof reader.result !== 'string') {
+        setError('Unable to convert this image. Please try again.');
+        return;
+      }
+
+      const recorded = recordToolUsage('Image to Base64');
+
+      if (!recorded) {
+        setUsage(getUsageStatus('Image to Base64'));
+        setError(
+          'Daily usage limit reached! Free plan allows 3 uses of this tool and 10 total tool uses per day.'
+        );
+        return;
+      }
+
+      setUsage(getUsageStatus('Image to Base64'));
+      setBase64(reader.result);
+      setImage(reader.result);
+    };
 
     reader.onerror = () => {
-      setError('Unable to read this image. Please try another file.')
-    }
+      setError('Unable to read this image. Please try another file.');
+    };
 
-    reader.readAsDataURL(file)
-  }
+    reader.readAsDataURL(file);
+    event.target.value = '';
+  };
 
   const copyBase64 = async () => {
-    if (!base64) return
+    if (!base64) return;
 
     try {
-      await navigator.clipboard.writeText(base64)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      await navigator.clipboard.writeText(base64);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     } catch {
-      setError('Copy failed. Please select and copy the text manually.')
+      setError('Copy failed. Please select and copy the text manually.');
     }
-  }
+  };
 
   const downloadText = () => {
-    if (!base64) return
+    if (!base64) return;
 
-    const blob = new Blob([base64], { type: 'text/plain' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
+    const blob = new Blob([base64], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
 
-    link.href = url
-    link.download = 'image-base64.txt'
-    link.click()
+    link.href = url;
+    link.download = 'image-base64.txt';
+    link.click();
 
-    URL.revokeObjectURL(url)
-  }
+    URL.revokeObjectURL(url);
+  };
 
   const resetTool = () => {
-    setImage(null)
-    setBase64('')
-    setFileName('')
-    setError('')
-    setCopied(false)
-  }
+    setImage(null);
+    setBase64('');
+    setFileName('');
+    setError('');
+    setCopied(false);
+  };
 
   const styles = {
     button: {
@@ -92,7 +128,7 @@ const ImageToBase64 = () => {
       cursor: 'pointer',
       fontSize: '14px'
     }
-  }
+  };
 
   return (
     <div style={{
@@ -119,6 +155,17 @@ const ImageToBase64 = () => {
         textAlign: 'center',
         marginBottom: '25px'
       }}>
+        <p style={{
+          color: '#6841ca',
+          fontSize: '13px',
+          fontWeight: '600',
+          marginTop: 0
+        }}>
+          Today's remaining uses: {usage.totalRemaining} / 10 total
+          {' | '}
+          {usage.toolRemaining} / 3 for Image to Base64
+        </p>
+
         <div style={{ fontSize: '42px', marginBottom: '12px' }}>🧩</div>
 
         <h3 style={{ margin: '0 0 12px' }}>Upload Your Image</h3>
@@ -136,7 +183,7 @@ const ImageToBase64 = () => {
       </div>
 
       {error && (
-        <div style={{
+        <div role="alert" style={{
           background: '#fee2e2',
           color: '#b91c1c',
           padding: '12px',
@@ -259,7 +306,7 @@ const ImageToBase64 = () => {
         </button>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default ImageToBase64
+export default ImageToBase64;

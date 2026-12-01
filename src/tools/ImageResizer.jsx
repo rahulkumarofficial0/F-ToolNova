@@ -1,5 +1,9 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits';
 
 export default function ImageResizer() {
   const [image, setImage] = useState(null);
@@ -8,6 +12,16 @@ export default function ImageResizer() {
   const [height, setHeight] = useState('');
   const [resizedUrl, setResizedUrl] = useState('');
   const [message, setMessage] = useState('');
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('Image Resizer')
+  );
+
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+      if (resizedUrl) URL.revokeObjectURL(resizedUrl);
+    };
+  }, [preview, resizedUrl]);
 
   const handleUpload = (e) => {
     const file = e.target.files?.[0];
@@ -16,6 +30,7 @@ export default function ImageResizer() {
 
     if (!file.type.startsWith('image/')) {
       setMessage('Please select a valid image.');
+      e.target.value = '';
       return;
     }
 
@@ -37,6 +52,7 @@ export default function ImageResizer() {
     };
 
     img.src = url;
+    e.target.value = '';
   };
 
   const resizeImage = () => {
@@ -48,7 +64,14 @@ export default function ImageResizer() {
     const w = Number(width);
     const h = Number(height);
 
-    if (!Number.isInteger(w) || !Number.isInteger(h) || w < 1 || h < 1 || w > 10000 || h > 10000) {
+    if (
+      !Number.isInteger(w) ||
+      !Number.isInteger(h) ||
+      w < 1 ||
+      h < 1 ||
+      w > 10000 ||
+      h > 10000
+    ) {
       setMessage('Enter valid dimensions between 1 and 10000 pixels.');
       return;
     }
@@ -69,13 +92,27 @@ export default function ImageResizer() {
 
       ctx.drawImage(img, 0, 0, w, h);
 
-      const outputType = image.type === 'image/png' ? 'image/png' : 'image/jpeg';
+      const outputType = image.type === 'image/png'
+        ? 'image/png'
+        : 'image/jpeg';
 
       canvas.toBlob((blob) => {
         if (!blob) {
           setMessage('Could not resize this image. Please try again.');
           return;
         }
+
+        const recorded = recordToolUsage('Image Resizer');
+
+        if (!recorded) {
+          setUsage(getUsageStatus('Image Resizer'));
+          setMessage(
+            'Daily usage limit reached! Free plan allows 3 uses of this tool and 10 total tool uses per day.'
+          );
+          return;
+        }
+
+        setUsage(getUsageStatus('Image Resizer'));
 
         setResizedUrl(URL.createObjectURL(blob));
         setMessage('Image resized successfully!');
@@ -96,9 +133,6 @@ export default function ImageResizer() {
   };
 
   const resetTool = () => {
-    if (preview) URL.revokeObjectURL(preview);
-    if (resizedUrl) URL.revokeObjectURL(resizedUrl);
-
     setImage(null);
     setPreview('');
     setWidth('');
@@ -134,6 +168,12 @@ export default function ImageResizer() {
           border-radius: 18px;
           box-shadow: 0 5px 24px rgba(50,35,100,.07);
           margin-bottom: 22px;
+        }
+        .ir-usage {
+          color: #7048d5;
+          font-size: 13px;
+          font-weight: 700;
+          margin: 0 0 20px;
         }
         .ir-upload {
           display: block;
@@ -172,6 +212,7 @@ export default function ImageResizer() {
           cursor: pointer;
           font-size: 14px;
         }
+        .ir-btn:disabled { opacity: .45; cursor: not-allowed; }
         .ir-primary { background: #754bd7; color: white; }
         .ir-secondary { background: #eee9fb; color: #6040b5; }
         .ir-preview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
@@ -223,6 +264,12 @@ export default function ImageResizer() {
         </section>
 
         <section className="ir-card">
+          <p className="ir-usage">
+            Today's remaining uses: {usage.totalRemaining} / 10 total
+            {' | '}
+            {usage.toolRemaining} / 3 for Image Resizer
+          </p>
+
           <label className="ir-upload">
             <strong>📁 Choose Image</strong>
             <span>Upload a JPG, PNG, WebP or other supported image</span>

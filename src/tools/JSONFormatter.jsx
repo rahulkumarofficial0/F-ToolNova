@@ -1,39 +1,86 @@
 
 import { useState } from 'react'
+import {
+  getUsageStatus,
+  recordToolUsage,
+} from '../utils/usageLimits'
 
 function JSONFormatter() {
   const [text, setText] = useState('')
   const [result, setResult] = useState('')
   const [message, setMessage] = useState('')
+  const [usage, setUsage] = useState(() =>
+    getUsageStatus('JSON Formatter')
+  )
+
+  const checkAndRecordUsage = () => {
+    const currentUsage = getUsageStatus('JSON Formatter')
+    setUsage(currentUsage)
+
+    if (!currentUsage.allowed) {
+      setMessage(
+        'Daily usage limit reached! Free plan allows 3 uses of this tool and 10 total tool uses per day.'
+      )
+      return false
+    }
+
+    const recorded = recordToolUsage('JSON Formatter')
+
+    if (!recorded) {
+      setUsage(getUsageStatus('JSON Formatter'))
+      setMessage('Daily usage limit reached. Please try again tomorrow.')
+      return false
+    }
+
+    setUsage(getUsageStatus('JSON Formatter'))
+    return true
+  }
 
   const formatJSON = () => {
     try {
       const parsed = JSON.parse(text)
-      setResult(JSON.stringify(parsed, null, 2))
+      const formatted = JSON.stringify(parsed, null, 2)
+
+      if (!checkAndRecordUsage()) return
+
+      setResult(formatted)
       setMessage('Valid JSON — formatted successfully!')
-    } catch {
-      setResult('')
-      setMessage('Invalid JSON. Please check your input.')
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        setResult('')
+        setMessage('Invalid JSON. Please check your input.')
+      }
     }
   }
 
   const minifyJSON = () => {
     try {
       const parsed = JSON.parse(text)
-      setResult(JSON.stringify(parsed))
+      const minified = JSON.stringify(parsed)
+
+      if (!checkAndRecordUsage()) return
+
+      setResult(minified)
       setMessage('Valid JSON — minified successfully!')
-    } catch {
-      setResult('')
-      setMessage('Invalid JSON. Please check your input.')
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        setResult('')
+        setMessage('Invalid JSON. Please check your input.')
+      }
     }
   }
 
   const validateJSON = () => {
     try {
       JSON.parse(text)
+
+      if (!checkAndRecordUsage()) return
+
       setMessage('Valid JSON! Your JSON structure is correct.')
-    } catch {
-      setMessage('Invalid JSON. Please check your input.')
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        setMessage('Invalid JSON. Please check your input.')
+      }
     }
   }
 
@@ -52,12 +99,24 @@ function JSONFormatter() {
     setText('')
     setResult('')
     setMessage('')
+    setUsage(getUsageStatus('JSON Formatter'))
   }
 
   return (
     <div className="word-counter">
       <h2>JSON Formatter</h2>
       <p>Format, minify and validate your JSON data easily.</p>
+
+      <p style={{
+        color: '#6841ca',
+        fontSize: '13px',
+        fontWeight: '600',
+        margin: '15px 0'
+      }}>
+        Today's remaining uses: {usage.totalRemaining} / 10 total
+        {' | '}
+        {usage.toolRemaining} / 3 for JSON Formatter
+      </p>
 
       <textarea
         value={text}
@@ -94,7 +153,9 @@ function JSONFormatter() {
       {message && (
         <p style={{
           marginTop: '18px',
-          color: message.startsWith('Valid') || message.includes('successfully') || message.includes('copied')
+          color: message.startsWith('Valid') ||
+            message.includes('successfully') ||
+            message.includes('copied')
             ? '#16834a'
             : '#d14343',
           fontWeight: '600'
